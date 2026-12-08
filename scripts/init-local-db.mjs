@@ -30,36 +30,38 @@ export async function initializeDatabase() {
       if (!known.has(name)) await db.query(`ALTER TABLE \`${match[1]}\` ADD CONSTRAINT \`${name}\` FOREIGN KEY (\`${ref[1]}\`) REFERENCES \`${ref[2]}\` (\`${ref[3]}\`) ON DELETE ${ref[4]}`);
     }
   }
-  // Seed only missing rows; existing local edits are preserved on restart.
-  for (const m of source.matchAll(/\('(clinic|home|about|store)', '([\s\S]*?)'::jsonb\)/g)) {
-    const value = JSON.parse(m[2].replace(/''/g, "'"));
-    if (m[1] === 'store') Object.assign(value, { delivery_fee: 250, free_delivery_over: 3000, delivery_time: '2–4 working days across Pakistan' });
-    if (m[1] === 'home') value.announcement = 'Order medicines online · Home delivery across Pakistan · Cash on Delivery · WhatsApp 0333-0501084';
-    if (m[1] === 'about') value.mission = 'To make safe, gentle and individualized homeopathic care easy to reach — in our clinic and online.';
-    await db.execute('INSERT IGNORE INTO site_content (`key`, value) VALUES (?, ?)', [m[1], JSON.stringify(value)]);
+  // Seed site content only when its table is empty; never update existing rows.
+  if (await isTableEmpty(db, 'site_content')) {
+    for (const m of source.matchAll(/\('(clinic|home|about|store)', '([\s\S]*?)'::jsonb\)/g)) {
+      const value = JSON.parse(m[2].replace(/''/g, "'"));
+      if (m[1] === 'store') Object.assign(value, { delivery_fee: 250, free_delivery_over: 3000, delivery_time: '2–4 working days across Pakistan' });
+      if (m[1] === 'home') value.announcement = 'Order medicines online · Home delivery across Pakistan · Cash on Delivery · WhatsApp 0333-0501084';
+      if (m[1] === 'about') value.mission = 'To make safe, gentle and individualized homeopathic care easy to reach — in our clinic and online.';
+      await db.execute('INSERT IGNORE INTO site_content (`key`, value) VALUES (?, ?)', [m[1], JSON.stringify(value)]);
+    }
   }
-  // Upgrade only the previous pickup-only defaults; changes made by clinic staff remain untouched.
-  await db.execute(`UPDATE site_content SET value = JSON_SET(value,
-    '$.delivery_fee', 250,
-    '$.free_delivery_over', 3000,
-    '$.delivery_time', '2–4 working days across Pakistan'
-  ) WHERE \`key\` = 'store' AND JSON_UNQUOTE(JSON_EXTRACT(value, '$.delivery_time')) = 'Ready for pickup at the clinic, usually the same day'`);
-  await db.execute(`UPDATE site_content SET value = JSON_SET(value,
-    '$.announcement', 'Order medicines online · Home delivery across Pakistan · Cash on Delivery · WhatsApp 0333-0501084'
-  ) WHERE \`key\` = 'home' AND JSON_UNQUOTE(JSON_EXTRACT(value, '$.announcement')) = 'Order medicines online · Pick up & pay at the clinic · WhatsApp 0333-0501084'`);
-  const categories = source.split('-- SEED: CATEGORIES')[1].split('-- SEED: PRODUCTS')[0];
-  for (const row of tuples(categories.slice(categories.indexOf('values') + 6))) {
-    await db.execute('INSERT IGNORE INTO categories (name, slug, description, tone, icon, sort_order) VALUES (?,?,?,?,?,?)', row);
+  if (await isTableEmpty(db, 'categories')) {
+    const categories = source.split('-- SEED: CATEGORIES')[1].split('-- SEED: PRODUCTS')[0];
+    for (const row of tuples(categories.slice(categories.indexOf('values') + 6))) {
+      await db.execute('INSERT IGNORE INTO categories (name, slug, description, tone, icon, sort_order) VALUES (?,?,?,?,?,?)', row);
+    }
   }
-  const products = source.split('from (values')[1].split(') as v(')[0];
-  for (const row of tuples(products)) {
-    const [slug, name, cat, price, compare, size, short, descr, uses, dosage, ingr, img, featured, sort] = row;
-    await db.execute('INSERT IGNORE INTO products (slug,name,category_id,price,compare_at_price,size,short_description,description,uses,dosage,ingredients,image_url,stock,is_featured,sort_order) SELECT ?,?,id,?,?,?,?,?,?,?,?,?,100,?,? FROM categories WHERE slug=?', [slug,name,price,compare,size,short,descr,JSON.stringify(uses),dosage,ingr,img,featured,sort,cat]);
+  if (await isTableEmpty(db, 'products')) {
+    const products = source.split('from (values')[1].split(') as v(')[0];
+    for (const row of tuples(products)) {
+      const [slug, name, cat, price, compare, size, short, descr, uses, dosage, ingr, img, featured, sort] = row;
+      await db.execute('INSERT IGNORE INTO products (slug,name,category_id,price,compare_at_price,size,short_description,description,uses,dosage,ingredients,image_url,stock,is_featured,sort_order) SELECT ?,?,id,?,?,?,?,?,?,?,?,?,100,?,? FROM categories WHERE slug=?', [slug,name,price,compare,size,short,descr,JSON.stringify(uses),dosage,ingr,img,featured,sort,cat]);
+    }
   }
   await db.query('CREATE TABLE IF NOT EXISTS local_sequences (name varchar(40) PRIMARY KEY, value int NOT NULL)');
-  await db.query("INSERT IGNORE INTO local_sequences VALUES ('order',1000),('ticket',1000)");
+  if (await isTableEmpty(db, 'local_sequences')) await db.query("INSERT IGNORE INTO local_sequences VALUES ('order',1000),('ticket',1000)");
   await installProcedures(db);
   console.log('Local MySQL schema and catalog ready.');
+}
+async function isTableEmpty(db, table) {
+  if (!['site_content', 'categories', 'products', 'local_sequences'].includes(table)) throw new Error('Invalid seed table');
+  const [rows] = await db.query('SELECT COUNT(*) AS row_count FROM ' + table);
+  return Number(rows[0].row_count) === 0;
 }
 // Parse only the literal VALUES rows shipped with this repository; never eval SQL.
 function tuples(text) {
