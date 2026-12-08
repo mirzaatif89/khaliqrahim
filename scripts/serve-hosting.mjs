@@ -3,16 +3,25 @@ import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { resolve, sep, extname } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { localMiddleware } from './local-runtime.mjs';
+import { localMiddleware, database } from './local-runtime.mjs';
+import { initializeDatabase } from './init-local-db.mjs';
 
 const types = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.avif': 'image/avif', '.gif': 'image/gif', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.woff': 'font/woff', '.woff2': 'font/woff2', '.txt': 'text/plain', '.xml': 'application/xml' };
 
 export async function startHosting() {
-  for (const name of ['DB_HOST', 'DB_NAME', 'DB_USER', 'ADMIN_USERNAME', 'ADMIN_PASSWORD', 'APP_URL']) {
+  for (const name of ['ADMIN_USERNAME', 'ADMIN_PASSWORD', 'APP_URL']) {
     if (!process.env[name]) throw new Error(`Set ${name} in the hosting .env or cPanel environment variables.`);
   }
   const appUrl = new URL(process.env.APP_URL);
   if (!['http:', 'https:'].includes(appUrl.protocol) || appUrl.pathname !== '/' || appUrl.search || appUrl.hash) throw new Error('APP_URL must be your domain origin, without a path or query.');
+  try {
+    const db = database();
+    if (!db) throw new Error('DB_HOST is not configured.');
+    const [tables] = await db.query("SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'site_content' LIMIT 1");
+    if (!tables.length) await initializeDatabase();
+  } catch (error) {
+    console.error('Database startup initialization failed; continuing to start server:', error.message);
+  }
   const root = resolve('.output-hosting/public');
   const { middleware } = await import(pathToFileURL(resolve('.output-hosting/server/index.mjs')).href);
   const server = createServer(async (req, res) => {
