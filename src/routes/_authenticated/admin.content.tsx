@@ -157,7 +157,7 @@ function AdminEmails() {
   };
   return (
     <Card>
-      <p className="text-sm text-muted-foreground">People with these emails get admin access after they create an account and confirm their email.</p>
+      <p className="text-sm text-muted-foreground">Add an admin’s email here. They then choose their own password under Create account on the sign-in page using this same email, confirm it, and sign in to open their portal. For security, this page never stores or sets another person’s password.</p>
       <ul className="mt-4 divide-y divide-border">
         {q.data?.map((r) => (
           <li key={r.email} className="flex items-center justify-between py-3"><span className="font-semibold">{r.email}</span><Button size="icon" variant="ghost" onClick={() => remove(r.email)} aria-label="Remove"><Trash2 /></Button></li>

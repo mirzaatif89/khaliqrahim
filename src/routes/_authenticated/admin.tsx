@@ -1,7 +1,7 @@
 import { createFileRoute, Link, Outlet, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  BarChart3, CalendarDays, ExternalLink, FileText, LayoutDashboard, LogOut, Menu, MessageSquareQuote,
+  BarChart3, CalendarDays, ExternalLink, FileText, LayoutDashboard, LogOut, Menu, MessageSquareQuote, RefreshCw,
   Package, PhoneIncoming, ShieldAlert, ShoppingCart, Users, X,
 } from "lucide-react";
 import { useState } from "react";
@@ -36,7 +36,13 @@ function AdminLayout() {
   const role = useQuery({
     queryKey: ["admin", "is-admin", user.id],
     queryFn: async () => {
-      const { data, error } = await supabase.rpc("is_admin");
+      let { data, error } = await supabase.rpc("is_admin");
+      if (error) {
+        const refreshed = await supabase.auth.refreshSession();
+        if (!refreshed.error && refreshed.data.session) {
+          ({ data, error } = await supabase.rpc("is_admin"));
+        }
+      }
       if (error) throw error;
       return !!data;
     },
@@ -62,11 +68,30 @@ function AdminLayout() {
     await supabase.auth.signOut();
     void navigate({ to: "/auth", replace: true });
   };
+  const retryAccessCheck = async () => {
+    await supabase.auth.refreshSession();
+    await role.refetch();
+  };
 
   if (role.isLoading) {
     return <div className="grid min-h-screen place-items-center bg-background"><div className="size-10 animate-spin rounded-full border-4 border-primary border-t-transparent" /></div>;
   }
-  if (!role.data) {
+  if (role.isError) {
+    return (
+      <div className="grid min-h-screen place-items-center bg-hero px-4">
+        <div className="max-w-md rounded-[2rem] bg-card p-10 text-center shadow-lift">
+          <ShieldAlert className="mx-auto size-12 text-destructive" />
+          <h1 className="mt-4 text-3xl">Couldn’t verify admin access</h1>
+          <p className="mt-3 text-muted-foreground">Your saved sign-in is still here, but the server did not confirm access. Check your connection and try again.</p>
+          <div className="mt-6 flex justify-center gap-2">
+            <Button variant="outlinePill" asChild><Link to="/">Website</Link></Button>
+            <Button variant="hero" onClick={() => void retryAccessCheck()}><RefreshCw /> Try again</Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+  if (role.data === false) {
     return (
       <div className="grid min-h-screen place-items-center bg-hero px-4">
         <div className="max-w-md rounded-[2rem] bg-card p-10 text-center shadow-lift">
