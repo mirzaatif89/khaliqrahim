@@ -106,7 +106,7 @@ function Checkout() {
               ))}
             </div>
             {method !== "cod" && (
-              <div className="mt-4"><Label htmlFor="r">Transaction ID</Label><Input id="r" value={ref} onChange={(e) => setRef(e.target.value)} className="mt-1.5 h-12" placeholder="e.g. 123456789" /></div>
+              <div className="mt-4"><Label htmlFor="r">Transaction ID</Label><Input id="r" value={ref} onChange={(e) => setRef(e.target.value)} className="mt-1.5 h-12" placeholder="e.g. 123456789" /><p className="mt-2 text-sm text-muted-foreground">After payment, please share the receipt or screenshot on WhatsApp at 0333-0501084 for confirmation. Thank you — Khaliq Raheem Medical Center.</p></div>
             )}
           </div>
         </div>

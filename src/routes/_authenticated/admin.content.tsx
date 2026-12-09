@@ -116,7 +116,7 @@ function ContentPage() {
             <Field label="Delivery charge (Rs)"><Input type="number" min={0} value={store.delivery_fee} onChange={(e) => upd("store", { delivery_fee: Number(e.target.value) })} /></Field>
             <Field label="Free delivery on orders over (Rs, 0 = never)"><Input type="number" min={0} value={store.free_delivery_over} onChange={(e) => upd("store", { free_delivery_over: Number(e.target.value) })} /></Field>
             <Field label="Delivery time text" wide><Input value={store.delivery_time} onChange={(e) => upd("store", { delivery_time: e.target.value })} /></Field>
-            <p className="text-sm text-muted-foreground sm:col-span-2">Cash on Delivery is always available. Fill in any of the accounts below to also offer that payment option at checkout — your team verifies the transaction ID before dispatch. Leave blank to hide.</p>
+            <p className="text-sm text-muted-foreground sm:col-span-2">Cash on Delivery is always available. These Meezan Bank and Easypaisa accounts are shown by default; edit their details below if needed. Your team verifies the transaction ID before dispatch.</p>
             <Field label="JazzCash number"><Input value={store.jazzcash_number} onChange={(e) => upd("store", { jazzcash_number: e.target.value })} /></Field>
             <Field label="JazzCash account title"><Input value={store.jazzcash_title} onChange={(e) => upd("store", { jazzcash_title: e.target.value })} /></Field>
             <Field label="Easypaisa number"><Input value={store.easypaisa_number} onChange={(e) => upd("store", { easypaisa_number: e.target.value })} /></Field>

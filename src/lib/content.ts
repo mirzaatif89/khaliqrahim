@@ -107,11 +107,11 @@ export const DEFAULT_CONTENT: SiteContent = {
     delivery_time: "2–4 working days across Pakistan",
     jazzcash_number: "",
     jazzcash_title: "",
-    easypaisa_number: "",
-    easypaisa_title: "",
-    bank_name: "",
-    bank_account_title: "",
-    bank_account_number: "",
+    easypaisa_number: "03330501084",
+    easypaisa_title: "Syed Muhammad Ali Naqvi",
+    bank_name: "Meezan Bank",
+    bank_account_title: "Syed Muhammad Ali Naqvi",
+    bank_account_number: "0381-0115677811",
     bank_iban: "",
   },
 };
@@ -123,6 +123,12 @@ export function mergeContent(rows: { key: string; value: unknown }[]): SiteConte
       const k = r.key as keyof SiteContent;
       (out as Record<string, unknown>)[k] = { ...(out[k] as object), ...(r.value as object) };
     }
+  }
+  const paymentFields = [
+    "easypaisa_number", "easypaisa_title", "bank_name", "bank_account_title", "bank_account_number",
+  ] as const;
+  for (const field of paymentFields) {
+    if (!String(out.store[field] ?? "").trim()) out.store[field] = DEFAULT_CONTENT.store[field];
   }
   return out;
 }
