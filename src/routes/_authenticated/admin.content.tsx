@@ -51,7 +51,7 @@ function ContentPage() {
     <>
       <PageTitle title="Website content" subtitle="Edit text, photos, contact details, fees, delivery and payment details shown on the website." />
       <Tabs defaultValue="clinic">
-        <TabsList className="h-auto flex-wrap rounded-full"><TabsTrigger value="clinic" className="rounded-full">Clinic & doctor</TabsTrigger><TabsTrigger value="home" className="rounded-full">Home page</TabsTrigger><TabsTrigger value="about" className="rounded-full">About</TabsTrigger><TabsTrigger value="store" className="rounded-full">Delivery & payments</TabsTrigger><TabsTrigger value="admins" className="rounded-full">Admin access</TabsTrigger></TabsList>
+        <TabsList className="h-auto flex-wrap rounded-full"><TabsTrigger value="clinic" className="rounded-full">Clinic & doctor</TabsTrigger><TabsTrigger value="home" className="rounded-full">Home page</TabsTrigger><TabsTrigger value="about" className="rounded-full">About</TabsTrigger><TabsTrigger value="store" className="rounded-full">Delivery & payments</TabsTrigger><TabsTrigger value="tracking" className="rounded-full">Tracking</TabsTrigger><TabsTrigger value="admins" className="rounded-full">Admin access</TabsTrigger></TabsList>
 
         <TabsContent value="clinic" className="mt-4">
           <Card>
@@ -126,6 +126,24 @@ function ContentPage() {
             <Field label="Account number"><Input value={store.bank_account_number} onChange={(e) => upd("store", { bank_account_number: e.target.value })} /></Field>
             <Field label="IBAN"><Input value={store.bank_iban} onChange={(e) => upd("store", { bank_iban: e.target.value })} /></Field>
             <Save k="store" />
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="tracking" className="mt-4">
+          <Card className="grid gap-4 sm:grid-cols-2">
+            <div className="sm:col-span-2">
+              <p className="font-display text-2xl">Meta Pixel</p>
+              <p className="mt-1 text-sm text-muted-foreground">The Pixel tracks page views, WhatsApp contacts, AddToCart and completed purchases on public pages.</p>
+            </div>
+            <Field label="Meta Pixel ID" wide>
+              <Input inputMode="numeric" value={clinic.meta_pixel_id} onChange={(e) => upd("clinic", { meta_pixel_id: e.target.value.replace(/\D/g, "") })} placeholder="Digits only" />
+            </Field>
+            <Field label="Meta domain verification code" wide>
+              <Input value={clinic.meta_domain_verification} onChange={(e) => upd("clinic", { meta_domain_verification: e.target.value.trim() })} placeholder="Paste the content value from Meta" />
+            </Field>
+            <p className="text-sm text-muted-foreground sm:col-span-2">The verification code is provided by Meta Business Manager and is added to the public page head when saved.</p>
+            <p className="text-sm text-muted-foreground sm:col-span-2">Leave blank to turn off tracking. Changes take effect as visitors load the site after you save.</p>
+            <Save k="clinic" />
           </Card>
         </TabsContent>
 

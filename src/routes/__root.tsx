@@ -20,6 +20,7 @@ import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
 import { WhatsAppFab } from "@/components/site/WhatsAppFab";
 import { CartDrawer } from "@/components/site/CartDrawer";
+import { MetaPixel } from "@/components/site/MetaPixel";
 import { supabase } from "@/lib/backend";
 
 function NotFoundComponent() {
@@ -72,7 +73,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   loader: ({ context }) => context.queryClient.ensureQueryData(contentQuery),
-  head: () => ({
+  head: ({ loaderData }) => ({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
@@ -80,6 +81,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "description", content: "Homeopathic treatment by Dr. Khaliq Rahim (30+ years). Book appointments, consult online and order homeopathic medicines with home delivery and Cash on Delivery." },
       { name: "author", content: "Khaliq Rahim Medical Center" },
       { name: "theme-color", content: "#1f3a2e" },
+      ...(loaderData?.clinic.meta_domain_verification
+        ? [{ name: "facebook-domain-verification", content: loaderData.clinic.meta_domain_verification }]
+        : []),
       { property: "og:site_name", content: "Khaliq Rahim Medical Center" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -133,6 +137,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <CartProvider>
+        {!isAdmin && <MetaPixel />}
         {isAdmin ? (
           <Outlet />
         ) : (

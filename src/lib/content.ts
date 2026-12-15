@@ -27,6 +27,8 @@ export type ClinicContent = {
   doctor_photo_url: string;
   logo_url: string;
   certificate_url: string;
+  meta_pixel_id: string;
+  meta_domain_verification: string;
   second_doctor: DoctorProfile;
 };
 export type HomeContent = {
@@ -84,6 +86,8 @@ export const DEFAULT_CONTENT: SiteContent = {
     doctor_photo_url: "",
     logo_url: "",
     certificate_url: "",
+    meta_pixel_id: "1548097820472321",
+    meta_domain_verification: "",
     second_doctor: {
       name: "Dr. Ghulam Shabber Awan",
       title: "Homeopathic Consultant",

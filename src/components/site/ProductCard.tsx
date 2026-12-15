@@ -6,6 +6,7 @@ import { useCart } from "@/lib/cart";
 import { formatPKR } from "@/lib/pricing";
 import { mediaUrl } from "@/lib/content";
 import { trackProduct } from "@/lib/visitor";
+import { trackMetaEvent } from "@/lib/meta-pixel";
 import type { CatalogProduct } from "@/lib/queries";
 
 export function ProductCard({ product, categoryName }: { product: CatalogProduct; categoryName?: string | undefined }) {
@@ -53,6 +54,14 @@ export function ProductCard({ product, categoryName }: { product: CatalogProduct
             disabled={product.stock <= 0}
             onClick={() => {
               add({ product_id: product.id, slug: product.slug, name: product.name, price: product.price, image_url: product.image_url, size: product.size });
+              trackMetaEvent("AddToCart", {
+                content_ids: [product.id],
+                content_name: product.name,
+                content_type: "product",
+                contents: [{ id: product.id, quantity: 1, item_price: product.price }],
+                value: product.price,
+                currency: "PKR",
+              });
               trackProduct(product.id, "add_to_cart");
               toast.success(`${product.name} added to cart`, { action: { label: "View cart", onClick: () => setOpen(true) } });
             }}

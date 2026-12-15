@@ -19,6 +19,7 @@ import { mediaUrl, whatsappLink } from "@/lib/content";
 import { useCart } from "@/lib/cart";
 import { getVisitorId, trackProduct } from "@/lib/visitor";
 import { supabase } from "@/lib/backend";
+import { trackMetaEvent } from "@/lib/meta-pixel";
 
 export const Route = createFileRoute("/shop/$slug")({
   loader: async ({ context, params }) => {
@@ -69,6 +70,14 @@ function ProductPage() {
 
   const addToCart = () => {
     add({ product_id: product.id, slug: product.slug, name: product.name, price: product.price, image_url: product.image_url, size: product.size }, qty);
+    trackMetaEvent("AddToCart", {
+      content_ids: [product.id],
+      content_name: product.name,
+      content_type: "product",
+      contents: [{ id: product.id, quantity: qty, item_price: product.price }],
+      value: product.price * qty,
+      currency: "PKR",
+    });
     trackProduct(product.id, "add_to_cart");
     toast.success(`${qty} × ${product.name} added`, { action: { label: "View cart", onClick: () => setOpen(true) } });
   };

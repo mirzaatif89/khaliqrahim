@@ -14,6 +14,7 @@ import { mediaUrl } from "@/lib/content";
 import { getVisitorId } from "@/lib/visitor";
 import { supabase } from "@/lib/backend";
 import { cn } from "@/lib/utils";
+import { trackMetaEvent } from "@/lib/meta-pixel";
 
 export const Route = createFileRoute("/checkout")({
   head: () => ({
@@ -63,6 +64,14 @@ function Checkout() {
     setBusy(false);
     if (error) { toast.error(error.message); return; }
     const r = res as { order_number: string; total: number; phone: string };
+    trackMetaEvent("Purchase", {
+      content_ids: lines.map((line) => line.product_id),
+      content_type: "product",
+      contents: lines.map((line) => ({ id: line.product_id, quantity: line.quantity, item_price: line.price })),
+      value: r.total,
+      currency: "PKR",
+      order_id: r.order_number,
+    });
     clear();
     void qc.invalidateQueries({ queryKey: ["catalog"] });
     navigate({ to: "/order-placed", search: { order: r.order_number, total: r.total, method } });
